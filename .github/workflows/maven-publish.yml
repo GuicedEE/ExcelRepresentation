@@ -7,6 +7,7 @@ on:
         description: Run a release to maven central
         default: false
   push:
+    branches: [main, master]
 
 
 permissions:
@@ -23,5 +24,6 @@ jobs:
       name: 'Excel Representation'
       sonarProjectName: 'GuicedEE_ExcelRepresentation'
       sonarOrganization: 'guicedee'
+      snapshotOnly: ${{ github.event_name == 'push' }}
       publishToCentral: ${{inputs.centralRelease}}
     secrets: inherit
