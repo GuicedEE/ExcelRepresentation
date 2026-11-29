@@ -1,6 +1,5 @@
 package com.guicedee.modules.services.excelrepresentation;
 
-
 import java.io.Serial;
 
 /**
@@ -14,9 +13,7 @@ public class ExcelRenderingException extends RuntimeException {
     /**
      * Creates an exception with no detail message.
      */
-    public ExcelRenderingException()
-    {
-    }
+    public ExcelRenderingException() {}
 
     /**
      * Creates an exception with a detail message.
@@ -24,8 +21,7 @@ public class ExcelRenderingException extends RuntimeException {
      * @param message
      * 		the detail message
      */
-    public ExcelRenderingException(String message)
-    {
+    public ExcelRenderingException(String message) {
         super(message);
     }
 
@@ -37,8 +33,7 @@ public class ExcelRenderingException extends RuntimeException {
      * @param cause
      * 		the underlying cause
      */
-    public ExcelRenderingException(String message, Throwable cause)
-    {
+    public ExcelRenderingException(String message, Throwable cause) {
         super(message, cause);
     }
 
@@ -48,8 +43,7 @@ public class ExcelRenderingException extends RuntimeException {
      * @param cause
      * 		the underlying cause
      */
-    public ExcelRenderingException(Throwable cause)
-    {
+    public ExcelRenderingException(Throwable cause) {
         super(cause);
     }
 
@@ -66,8 +60,8 @@ public class ExcelRenderingException extends RuntimeException {
      * @param writableStackTrace
      * 		whether the stack trace should be writable
      */
-    public ExcelRenderingException(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace)
-    {
+    public ExcelRenderingException(
+            String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
         super(message, cause, enableSuppression, writableStackTrace);
     }
 }
