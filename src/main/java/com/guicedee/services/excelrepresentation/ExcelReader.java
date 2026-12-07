@@ -9,6 +9,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.*;
@@ -27,12 +28,9 @@ import static java.math.BigDecimal.*;
 @SuppressWarnings({"WeakerAccess", "unused"})
 @Log
 public class ExcelReader implements AutoCloseable {
-    private InputStream inputStream;
-
-    private HSSFWorkbook oldStyle;
-    private XSSFWorkbook xwb;
-    private boolean isH;
-    private Sheet currentSheet;
+    private final InputStream inputStream;
+    private final Workbook workbook;
+    private final Sheet currentSheet;
 
     /**
      * Creates a reader for the first sheet in the provided input stream.
@@ -67,24 +65,29 @@ public class ExcelReader implements AutoCloseable {
             throw new ExcelRenderingException("Inputstream for document is null");
         }
         this.inputStream = inputStream;
-        if (extension.equalsIgnoreCase("xls")) {
-            try {
-                oldStyle = new HSSFWorkbook(inputStream);
-            } catch (Throwable e) {
-                log.log(Level.SEVERE, "Unable to excel ", e);
-                throw new ExcelRenderingException("Cannot open xls workbook", e);
+        boolean legacy = "xls".equalsIgnoreCase(extension);
+        try {
+            workbook = legacy ? new HSSFWorkbook(inputStream) : new XSSFWorkbook(inputStream);
+        } catch (Exception failure) {
+            closeAfterFailure(inputStream, failure);
+            throw new ExcelRenderingException("Cannot open " + (legacy ? "xls" : "xlsx") + " workbook", failure);
+        }
+        try {
+            currentSheet = workbook.getSheetAt(sheet);
+        } catch (RuntimeException failure) {
+            closeAfterFailure(workbook, failure);
+            closeAfterFailure(inputStream, failure);
+            throw failure;
+        }
+    }
+
+    private static void closeAfterFailure(Closeable resource, Exception failure) {
+        try {
+            resource.close();
+        } catch (Exception closeFailure) {
+            if (failure != closeFailure) {
+                failure.addSuppressed(closeFailure);
             }
-            this.currentSheet = oldStyle.getSheetAt(sheet);
-            isH = true;
-        } else {
-            try {
-                xwb = new XSSFWorkbook(inputStream);
-            } catch (Throwable e) {
-                log.log(Level.SEVERE, "Unable to excel ", e);
-                throw new ExcelRenderingException("Cannot open xlsx workbook", e);
-            }
-            this.currentSheet = xwb.getSheetAt(sheet);
-            isH = false;
         }
     }
 
@@ -94,11 +97,7 @@ public class ExcelReader implements AutoCloseable {
      * @return the Apache POI workbook
      */
     public Workbook getWorkbook() {
-        if (isH) {
-            return oldStyle;
-        } else {
-            return xwb;
-        }
+        return workbook;
     }
 
     /**
@@ -142,12 +141,7 @@ public class ExcelReader implements AutoCloseable {
             arraySize = arraySize * -1;
         }
         Object[][] tableOut = new Object[arraySize][getColCount(sheetNumber)];
-        Sheet sheet;
-        if (isH) {
-            sheet = oldStyle.getSheetAt(sheetNumber);
-        } else {
-            sheet = xwb.getSheetAt(sheetNumber);
-        }
+        Sheet sheet = workbook.getSheetAt(sheetNumber);
         int rowN = 0;
         int cellN = 0;
         int skip = 0;
@@ -182,12 +176,7 @@ public class ExcelReader implements AutoCloseable {
                             break;
                         }
                         case FORMULA: {
-                            FormulaEvaluator evaluator;
-                            if (isH) {
-                                evaluator = oldStyle.getCreationHelper().createFormulaEvaluator();
-                            } else {
-                                evaluator = xwb.getCreationHelper().createFormulaEvaluator();
-                            }
+                            FormulaEvaluator evaluator = workbook.getCreationHelper().createFormulaEvaluator();
                             CellValue cellValue = evaluator.evaluate(cell);
                             Double valueD = cellValue.getNumberValue();
                             tableOut[rowN][cellN] = valueD;
@@ -228,12 +217,7 @@ public class ExcelReader implements AutoCloseable {
      * @return the number of cells in the row at {@code sheetNo}
      */
     public int getColCount(int sheetNo) {
-        Sheet sheet;
-        if (isH) {
-            sheet = oldStyle.getSheetAt(sheetNo);
-        } else {
-            sheet = xwb.getSheetAt(sheetNo);
-        }
+        Sheet sheet = workbook.getSheetAt(sheetNo);
 
         Row row = sheet.getRow(sheetNo);
         return row.getLastCellNum();
@@ -248,11 +232,7 @@ public class ExcelReader implements AutoCloseable {
      * @return the number of rows in the sheet
      */
     public int getRowCount(int sheetNo) {
-        if (isH) {
-            return oldStyle.getSheetAt(sheetNo).getLastRowNum() + 1;
-        } else {
-            return xwb.getSheetAt(sheetNo).getLastRowNum() + 1;
-        }
+        return workbook.getSheetAt(sheetNo).getLastRowNum() + 1;
     }
 
     /**
@@ -345,11 +325,7 @@ public class ExcelReader implements AutoCloseable {
     public byte[] get() {
         byte[] output = null;
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            if (isH) {
-                oldStyle.write(baos);
-            } else {
-                xwb.write(baos);
-            }
+            workbook.write(baos);
             output = baos.toByteArray();
         } catch (Exception e) {
             log.log(Level.SEVERE, "Unable to get the byte array for the excel file", e);
@@ -414,12 +390,7 @@ public class ExcelReader implements AutoCloseable {
     @Override
     public void close() throws Exception {
         try {
-            if (isH) {
-                oldStyle.close();
-            } else {
-                xwb.close();
-            }
-
+            workbook.close();
         } catch (Exception e) {
             log.log(Level.SEVERE, "Unable to write the excel file out", e);
         }
