@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.modules.services.excelrepresentation;
 
 import com.guicedee.modules.services.jsonrepresentation.IJsonRepresentation;

@@ -13,6 +13,14 @@
     <packaging>jar</packaging>
     <version>2.8.0-SNAPSHOT</version>
 
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
     <scm>
         <url>https://github.com/GuicedEE/Representations</url>
         <connection>scm:git:https://github.com/GuicedEE/Representations.git</connection>
